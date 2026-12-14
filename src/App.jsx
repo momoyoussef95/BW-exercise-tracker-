@@ -14,6 +14,7 @@ import {
   isSeeded, markSeeded, bulkSaveWorkouts,
 } from './utils/storage'
 import { SEED_WORKOUTS, SEED_WEIGHT } from './utils/seedData'
+import { IMPORT_WORKOUTS } from './utils/importData'
 
 const TABS = [
   { id: 'home',    label: 'Home',    icon: '🏠' },
@@ -52,6 +53,14 @@ export default function App() {
       localStorage.setItem('et_weights', JSON.stringify(SEED_WEIGHT))
       markSeeded()
     }
+    try {
+      const done = JSON.parse(localStorage.getItem('et_imported') || '[]')
+      const fresh = IMPORT_WORKOUTS.filter(w => !done.includes(w.id))
+      if (fresh.length) {
+        fresh.forEach(w => saveWorkout({ ...w }))
+        localStorage.setItem('et_imported', JSON.stringify([...done, ...fresh.map(w => w.id)]))
+      }
+    } catch {}
     setWorkouts(getWorkouts())
     setBodyWeights(getBodyWeights())
     setSkips(getSkips())
