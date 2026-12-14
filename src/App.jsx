@@ -54,20 +54,22 @@ export default function App() {
       markSeeded()
     }
     try {
-      const done = JSON.parse(localStorage.getItem('et_imported') || '[]')
-      const fresh = IMPORT_WORKOUTS.filter(w => !done.includes(w.id))
-      if (fresh.length) {
-        fresh.forEach(w => saveWorkout({ ...w }))
-        localStorage.setItem('et_imported', JSON.stringify([...done, ...fresh.map(w => w.id)]))
-      }
-      const done2 = JSON.parse(localStorage.getItem('et_imported') || '[]')
-      if (!done2.includes('import-2026-12-12')) {
-        const d = IMPORT_SPORT.date
-        if (!getSports().some(x => x.date === d && /basketball/i.test(x.sport))) saveSport({ ...IMPORT_SPORT })
-        if (!getQuickWins().some(x => x.date === d)) saveQuickWin({ ...IMPORT_QUICKWIN })
-        if (!getEntries()[d]?.entertainment?.done) saveEntry(d, { entertainment: IMPORT_ENTERTAINMENT.entertainment })
-        localStorage.setItem('et_imported', JSON.stringify([...done2, 'import-2026-12-12']))
-      }
+      // One-time, id-based imports (v2 flag so earlier attempts are re-checked).
+      const done = JSON.parse(localStorage.getItem('et_imported_v2') || '[]')
+      const mark = id => { if (!done.includes(id)) done.push(id) }
+      const have = new Set(getWorkouts().map(w => w.id))
+      IMPORT_WORKOUTS.forEach(w => {
+        if (!done.includes(w.id) && !have.has(w.id)) saveWorkout({ ...w })
+        mark(w.id)
+      })
+      if (!done.includes(IMPORT_SPORT.id) && !getSports().some(x => x.id === IMPORT_SPORT.id)) saveSport({ ...IMPORT_SPORT })
+      mark(IMPORT_SPORT.id)
+      if (!done.includes(IMPORT_QUICKWIN.id) && !getQuickWins().some(x => x.id === IMPORT_QUICKWIN.id)) saveQuickWin({ ...IMPORT_QUICKWIN })
+      mark(IMPORT_QUICKWIN.id)
+      const eid = 'import-2026-12-12-entertainment'
+      if (!done.includes(eid)) saveEntry(IMPORT_ENTERTAINMENT.date, { entertainment: IMPORT_ENTERTAINMENT.entertainment })
+      mark(eid)
+      localStorage.setItem('et_imported_v2', JSON.stringify(done))
     } catch {}
     setWorkouts(getWorkouts())
     setBodyWeights(getBodyWeights())
