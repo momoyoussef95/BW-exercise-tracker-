@@ -14,7 +14,7 @@ import {
   isSeeded, markSeeded, bulkSaveWorkouts,
 } from './utils/storage'
 import { SEED_WORKOUTS, SEED_WEIGHT } from './utils/seedData'
-import { IMPORT_WORKOUTS } from './utils/importData'
+import { IMPORT_WORKOUTS, IMPORT_SPORT, IMPORT_QUICKWIN, IMPORT_ENTERTAINMENT } from './utils/importData'
 
 const TABS = [
   { id: 'home',    label: 'Home',    icon: '🏠' },
@@ -59,6 +59,14 @@ export default function App() {
       if (fresh.length) {
         fresh.forEach(w => saveWorkout({ ...w }))
         localStorage.setItem('et_imported', JSON.stringify([...done, ...fresh.map(w => w.id)]))
+      }
+      const done2 = JSON.parse(localStorage.getItem('et_imported') || '[]')
+      if (!done2.includes('import-2026-12-12')) {
+        const d = IMPORT_SPORT.date
+        if (!getSports().some(x => x.date === d && /basketball/i.test(x.sport))) saveSport({ ...IMPORT_SPORT })
+        if (!getQuickWins().some(x => x.date === d)) saveQuickWin({ ...IMPORT_QUICKWIN })
+        if (!getEntries()[d]?.entertainment?.done) saveEntry(d, { entertainment: IMPORT_ENTERTAINMENT.entertainment })
+        localStorage.setItem('et_imported', JSON.stringify([...done2, 'import-2026-12-12']))
       }
     } catch {}
     setWorkouts(getWorkouts())
